@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <title>Фанты</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        table {
+            font-size: 14px;
+        }
+        .difficulty-1 > td { background-color: #d4edda !important; }
+        .difficulty-2 > td { background-color: #fff3cd !important; }
+        .difficulty-3 > td { background-color: #fdaf62 !important; }
+        .difficulty-4 > td { background-color: #f8d7da !important; }
+
+        .editable-textarea {
+            width: 100%;
+            height: 100px;
+        }
+
+        .insight-table {
+            display: none;
+        }
+
+        .editable {
+            display: none;
+        }
+
+        .view-only {
+            display: inline-block;
+        }
+
+        .view-only span {
+            padding: 5px 10px;
+        }
+
+        .delete-btn {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body class="p-4">
+    <h1 class="mb-4">Фанты</h1>
+
+    <!-- Переключатель для режима редактирования -->
+    <div class="mb-4">
+        <label>
+            <input type="checkbox" id="edit-mode-toggle" /> Включить режим редактирования
+        </label>
+    </div>
+
+    <!-- Форма для добавления нового инсайта -->
+    <form method="POST" class="mb-4">
+        <div class="row g-2">
+            <div class="col-md-2"><input name="title" class="form-control" placeholder="Название" required /></div>
+            <div class="col-md-3"><input name="description" class="form-control" placeholder="Описание" required /></div>
+            <div class="col-md-3"><input name="insight" class="form-control" placeholder="Инсайт" required /></div>
+            <div class="col-md-2">
+                <select name="difficulty" class="form-control" required>
+                    <option value="" disabled selected>Сложность</option>
+                    <option value="1">1 (Легко)</option>
+                    <option value="2">2 (Средне)</option>
+                    <option value="3">3 (Сложно)</option>
+                    <option value="4">4 (Вызов)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="weekday" class="form-control" required>
+                    <option value="" disabled selected>День недели</option>
+                    {% for num, label in weekdays.items() %}
+                        <option value="{{ num }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="mt-2"><button type="submit" name="add" class="btn btn-primary">Добавить</button></div>
+    </form>
+
+    <script>
+        function toggleTable(id) {
+            const table = document.getElementById(id);
+            if (table.style.display === 'none' || table.style.display === '') {
+                table.style.display = 'table';
+            } else {
+                table.style.display = 'none';
+            }
+        }
+
+        document.getElementById('edit-mode-toggle').addEventListener('change', function () {
+            const isEditMode = this.checked;
+
+            const editableElements = document.querySelectorAll('.editable');
+            const viewOnlyElements = document.querySelectorAll('.view-only');
+
+            editableElements.forEach(el => el.style.display = isEditMode ? 'inline-block' : 'none');
+            viewOnlyElements.forEach(el => el.style.display = isEditMode ? 'none' : 'inline-block');
+
+            document.querySelectorAll('input[name="edit_mode"]').forEach(input => {
+                input.value = isEditMode ? 'on' : 'off';
+            });
+        });
+    </script>
+
+    {% for day_num, entries in insights_by_day.items() %}
+        <h3 class="mt-4">
+            {{ weekdays[day_num] }}
+            <button onclick="toggleTable('table-{{ day_num }}')" class="btn btn-sm btn-outline-secondary">Скрыть / Показать</button>
+        </h3>
+
+        <table id="table-{{ day_num }}" class="table table-bordered insight-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Название</th>
+                    <th>Описание</th>
+                    <th>Инсайт</th>
+                    <th>Сложность</th>
+                    <th>День недели</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in entries %}
+                {% set difficulty = row[4]|int %}
+                <form method="POST">
+                    <tr class="difficulty-{{ difficulty }}">
+                        <td>
+                            <input type="hidden" name="insight_id" value="{{ row[0] }}" />
+                            {{ row[0] }}
+                        </td>
+                        <td>
+                            <input type="text" name="title" value="{{ row[1] }}" class="editable" style="display:none;" required />
+                            <span class="view-only">{{ row[1] }}</span>
+                        </td>
+                        <td>
+                            <textarea name="description" class="editable-textarea editable" style="display:none;" required>{{ row[2] }}</textarea>
+                            <span class="view-only">{{ row[2] }}</span>
+                        </td>
+                        <td>
+                            <textarea name="insight" class="editable-textarea editable" style="display:none;" required>{{ row[3] }}</textarea>
+                            <span class="view-only">{{ row[3] }}</span>
+                        </td>
+                        <td>
+                            <select name="difficulty" class="form-control editable" style="display:none;" required>
+                                <option value="1" {% if difficulty == 1 %}selected{% endif %}>Легко</option>
+                                <option value="2" {% if difficulty == 2 %}selected{% endif %}>Средне</option>
+                                <option value="3" {% if difficulty == 3 %}selected{% endif %}>Сложно</option>
+                                <option value="4" {% if difficulty == 4 %}selected{% endif %}>Вызов</option>
+                            </select>
+                            <span class="view-only">
+                                {% if difficulty == 1 %}Легко{% endif %}
+                                {% if difficulty == 2 %}Средне{% endif %}
+                                {% if difficulty == 3 %}Сложно{% endif %}
+                                {% if difficulty == 4 %}Вызов{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <input type="number" name="weekday" min="1" max="7" class="form-control editable" style="display:none;" value="{{ row[5] }}" required />
+                            <span class="view-only">{{ row[5] }}</span>
+                        </td>
+                        <td>
+                            <button type="submit" name="update" class="btn btn-sm btn-success editable" style="display:none;">Сохранить</button>
+                            <button type="submit" name="delete" class="btn btn-sm delete-btn editable" style="display:none;">Удалить</button>
+                        </td>
+
+                        <input type="hidden" name="open_day" value="{{ day_num }}" />
+                        <input type="hidden" name="edit_mode" value="{{ 'on' if edit_mode else 'off' }}" />
+                    </tr>
+                </form>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endfor %}
+
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            const openDay = {{ open_day or 'null' }};
+            const editMode = {{ 'true' if edit_mode else 'false' }};
+
+            if (openDay !== null) {
+                const table = document.getElementById('table-' + openDay);
+                if (table) {
+                    table.style.display = 'table';
+                }
+            }
+
+            const editToggle = document.getElementById('edit-mode-toggle');
+            editToggle.checked = editMode;
+
+            editToggle.dispatchEvent(new Event('change'));
+        });
+    </script>
+</body>
+</html>
